@@ -30,6 +30,8 @@ from __future__ import annotations
 import os
 import warnings
 
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -113,7 +115,7 @@ class EDA:
     # --------------------- NUMERICAL ---------------------
 
     def numerical_distribution(self):
-        cols = ["tenure","Monthly Charges","Total Charges"]
+        cols = ["tenure","MonthlyCharges","TotalCharges"]
         for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(8,4))
@@ -123,7 +125,7 @@ class EDA:
                 self.save_plot(col.lower().replace(" ","_")+"_distribution.png")
 
     def kde_plots(self):
-        cols = ["tenure","Monthly Charges","Total Charges"]
+        cols = ["tenure","MonthlyCharges","TotalCharges"]
         for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(8,4))
@@ -133,7 +135,7 @@ class EDA:
                 self.save_plot(col.lower().replace(" ","_")+"_kde.png")
 
     def boxplots(self):
-        cols = ["tenure","Monthly Charges","Total Charges"]
+        cols = ["tenure","MonthlyCharges","TotalCharges"]
         for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(7,4))
@@ -143,7 +145,7 @@ class EDA:
                 self.save_plot(col.lower().replace(" ","_")+"_boxplot.png")
 
     def violin_plots(self):
-        cols = ["tenure","Monthly Charges"]
+        cols = ["tenure","MonthlyCharges"]
         for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(7,4))
@@ -168,7 +170,7 @@ class EDA:
 
     def categorical_analysis(self):
         cat = self.df.select_dtypes(include="object").columns.tolist()
-        cat=[c for c in cat if c!=self.target]
+        cat=[c for c in cat if c!=self.target and c.lower()!="customerid" and self.df[c].nunique()<=20]
 
         for col in cat:
             plt.figure(figsize=(9,4))
@@ -180,7 +182,7 @@ class EDA:
 
     def percentage_barplots(self):
         cat = self.df.select_dtypes(include="object").columns.tolist()
-        cat=[c for c in cat if c!=self.target]
+        cat=[c for c in cat if c!=self.target and c.lower()!="customerid" and self.df[c].nunique()<=20]
 
         for col in cat:
             ct=pd.crosstab(self.df[col],self.df[self.target],normalize="index")
@@ -206,9 +208,9 @@ class EDA:
         self.save_plot("correlation_heatmap.png")
 
     def pairplot(self):
-        cols=[c for c in ["tenure","Monthly Charges","Total Charges","Churn Value"] if c in self.df.columns]
+        cols=[c for c in ["tenure","MonthlyCharges","TotalCharges",self.target] if c in self.df.columns]
         if len(cols)>=2:
-            hue="Churn Value" if "Churn Value" in cols else None
+            hue=self.target if self.target in cols else None
             g=sns.pairplot(self.df[cols],hue=hue)
             g.savefig(os.path.join(self.plot_dir,"pairplot.png"),dpi=300,bbox_inches="tight")
             print("Saved -> plots/pairplot.png")

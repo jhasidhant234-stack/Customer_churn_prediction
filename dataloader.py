@@ -46,6 +46,6 @@ class DataLoader:
         
     
 if __name__ == "__main__":
-    loader = DataLoader("Telco-Customer-Churn.csv")
+    loader = DataLoader("Telco_customer_churn.xlsx")
     loader.load()
     loader.preview()
