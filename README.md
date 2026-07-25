@@ -291,7 +291,7 @@ pairplot.png
 Clone the repository
 
 ```bash
-git clone https://github.com/<username>/Customer-Churn-Prediction.git
+git clone https://github.com/jhasidhant234-stack/Customer_churn_prediction
 ```
 
 Install dependencies
