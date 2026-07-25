@@ -1,175 +1,198 @@
 
 """
 eda_analysis.py
-Professional EDA module for IBM Telco Customer Churn Dataset.
+Professional Exploratory Data Analysis (EDA) Module
+Author: Sidhant Jha
+
+Features
+--------
+✓ Dataset information
+✓ Missing value analysis
+✓ Duplicate analysis
+✓ Feature summary
+✓ Class balance
+✓ Churn distribution
+✓ Numerical distributions
+✓ KDE plots
+✓ Boxplots
+✓ Violin plots
+✓ Outlier detection
+✓ Categorical countplots
+✓ Percentage bar plots
+✓ Correlation heatmap
+✓ Pairplot
+✓ Automatically creates plots/ folder
+✓ Automatically saves every figure
 """
 
 from __future__ import annotations
 
+import os
+import warnings
+
 import matplotlib.pyplot as plt
-import seaborn as sns
-import pandas as pd
 import numpy as np
+import pandas as pd
+import seaborn as sns
+
+warnings.filterwarnings("ignore")
 
 
 class EDA:
-    """Exploratory Data Analysis helper."""
 
     def __init__(self, df: pd.DataFrame):
         self.df = df.copy()
         sns.set_style("whitegrid")
 
-    # -----------------------------
-    # Basic Information
-    # -----------------------------
+        self.plot_dir = "plots"
+        os.makedirs(self.plot_dir, exist_ok=True)
+
+        self.target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
+
+    def save_plot(self, filename: str):
+        path = os.path.join(self.plot_dir, filename)
+        plt.savefig(path, dpi=300, bbox_inches="tight")
+        print(f"Saved -> {path}")
+        plt.show()
+        plt.close()
+
+    # --------------------- BASIC INFO ---------------------
+
     def basic_info(self):
         print("=" * 70)
         print("DATASET INFORMATION")
         print("=" * 70)
-        print(f"Shape: {self.df.shape}")
-        print("
-Columns:")
+        print(f"Shape : {self.df.shape}")
+        print("\nColumns")
         print(self.df.columns.tolist())
-        print("
-Data Types:")
+        print("\nData Types")
         print(self.df.dtypes)
-        print("
-Summary Statistics:")
+        print("\nSummary Statistics")
         print(self.df.describe(include="all").T)
 
     def missing_values(self):
         missing = self.df.isnull().sum()
-        missing_pct = (missing / len(self.df) * 100).round(2)
-        report = pd.DataFrame(
-            {"Missing Values": missing, "Percentage": missing_pct}
-        ).sort_values("Percentage", ascending=False)
+        pct = (missing / len(self.df) * 100).round(2)
+        report = pd.DataFrame({
+            "Missing Values": missing,
+            "Percentage": pct
+        }).sort_values("Percentage", ascending=False)
+        print("\nMissing Value Report")
         print(report[report["Missing Values"] > 0])
 
     def duplicate_rows(self):
-        print(f"Duplicate Rows: {self.df.duplicated().sum()}")
+        print(f"\nDuplicate Rows : {self.df.duplicated().sum()}")
 
     def feature_summary(self):
-        categorical = self.df.select_dtypes(include="object").columns
-        numerical = self.df.select_dtypes(exclude="object").columns
+        cat = self.df.select_dtypes(include="object").columns
+        num = self.df.select_dtypes(exclude="object").columns
 
         print("\nCategorical Features")
-        print("-" * 40)
-        print(list(categorical))
+        print(list(cat))
 
         print("\nNumerical Features")
-        print("-" * 40)
-        print(list(numerical))
+        print(list(num))
 
         print("\nUnique Values")
-        print("-" * 40)
-        for col in categorical:
-            print(f"{col:<25} {self.df[col].nunique()}")
+        for c in cat:
+            print(f"{c:<25}{self.df[c].nunique()}")
 
-    # -----------------------------
-    # Target Analysis
-    # -----------------------------
-    def churn_distribution(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-
-        plt.figure(figsize=(6, 4))
-        sns.countplot(data=self.df, x=target)
-        plt.title("Customer Churn Distribution")
-        plt.tight_layout()
-        plt.show()
+    # --------------------- TARGET ---------------------
 
     def class_balance(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        print((self.df[target].value_counts(normalize=True) * 100).round(2))
+        print("\nClass Balance (%)")
+        print((self.df[self.target].value_counts(normalize=True) * 100).round(2))
 
-    # -----------------------------
-    # Numerical Analysis
-    # -----------------------------
+    def churn_distribution(self):
+        plt.figure(figsize=(6,4))
+        sns.countplot(data=self.df, x=self.target)
+        plt.title("Customer Churn Distribution")
+        plt.tight_layout()
+        self.save_plot("churn_distribution.png")
+
+    # --------------------- NUMERICAL ---------------------
+
     def numerical_distribution(self):
-        numerical = ["tenure", "Monthly Charges", "Total Charges"]
-        for col in numerical:
-            if col in self.df.columns:
-                plt.figure(figsize=(8, 4))
-                sns.histplot(self.df[col], kde=True)
-                plt.title(col)
-                plt.tight_layout()
-                plt.show()
-
-    def kde_plots(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        numerical = ["tenure", "Monthly Charges", "Total Charges"]
-        for col in numerical:
+        cols = ["tenure","Monthly Charges","Total Charges"]
+        for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(8,4))
-                sns.kdeplot(data=self.df, x=col, hue=target, fill=True)
-                plt.title(f"{col} Distribution by Churn")
+                sns.histplot(self.df[col], kde=True)
+                plt.title(f"{col} Distribution")
                 plt.tight_layout()
-                plt.show()
+                self.save_plot(col.lower().replace(" ","_")+"_distribution.png")
+
+    def kde_plots(self):
+        cols = ["tenure","Monthly Charges","Total Charges"]
+        for col in cols:
+            if col in self.df.columns:
+                plt.figure(figsize=(8,4))
+                sns.kdeplot(data=self.df, x=col, hue=self.target, fill=True)
+                plt.title(f"{col} KDE")
+                plt.tight_layout()
+                self.save_plot(col.lower().replace(" ","_")+"_kde.png")
 
     def boxplots(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        numerical = ["tenure", "Monthly Charges", "Total Charges"]
-        for col in numerical:
+        cols = ["tenure","Monthly Charges","Total Charges"]
+        for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(7,4))
-                sns.boxplot(data=self.df, x=target, y=col)
-                plt.title(f"{col} vs Churn")
+                sns.boxplot(data=self.df, x=self.target, y=col)
+                plt.title(f"{col} vs {self.target}")
                 plt.tight_layout()
-                plt.show()
+                self.save_plot(col.lower().replace(" ","_")+"_boxplot.png")
 
     def violin_plots(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        for col in ["tenure", "Monthly Charges"]:
+        cols = ["tenure","Monthly Charges"]
+        for col in cols:
             if col in self.df.columns:
                 plt.figure(figsize=(7,4))
-                sns.violinplot(data=self.df, x=target, y=col)
-                plt.title(f"{col} vs Churn")
+                sns.violinplot(data=self.df, x=self.target, y=col)
+                plt.title(f"{col} vs {self.target}")
                 plt.tight_layout()
-                plt.show()
+                self.save_plot(col.lower().replace(" ","_")+"_violin.png")
 
     def outlier_detection(self):
-        numerical = self.df.select_dtypes(include=np.number).columns
-        for col in numerical:
-            q1 = self.df[col].quantile(0.25)
-            q3 = self.df[col].quantile(0.75)
-            iqr = q3 - q1
-            lower = q1 - 1.5 * iqr
-            upper = q3 + 1.5 * iqr
-            count = ((self.df[col] < lower) | (self.df[col] > upper)).sum()
-            print(f"{col}: {count} outliers")
+        print("\nOutlier Report")
+        numeric = self.df.select_dtypes(include=np.number).columns
+        for col in numeric:
+            q1 = self.df[col].quantile(.25)
+            q3 = self.df[col].quantile(.75)
+            iqr = q3-q1
+            lower = q1-1.5*iqr
+            upper = q3+1.5*iqr
+            count=((self.df[col]<lower)|(self.df[col]>upper)).sum()
+            print(f"{col:<25}{count}")
 
-    # -----------------------------
-    # Categorical Analysis
-    # -----------------------------
+    # --------------------- CATEGORICAL ---------------------
+
     def categorical_analysis(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        categorical = self.df.select_dtypes(include="object").columns.tolist()
-        categorical = [c for c in categorical if c != target]
+        cat = self.df.select_dtypes(include="object").columns.tolist()
+        cat=[c for c in cat if c!=self.target]
 
-        for col in categorical:
-            plt.figure(figsize=(8,4))
-            sns.countplot(data=self.df, x=col, hue=target)
-            plt.xticks(rotation=35)
-            plt.title(f"{col} vs Churn")
+        for col in cat:
+            plt.figure(figsize=(9,4))
+            sns.countplot(data=self.df,x=col,hue=self.target)
+            plt.xticks(rotation=35,ha="right")
+            plt.title(f"{col} vs {self.target}")
             plt.tight_layout()
-            plt.show()
+            self.save_plot(col.lower().replace(" ","_")+"_vs_churn.png")
 
     def percentage_barplots(self):
-        target = "Churn Label" if "Churn Label" in self.df.columns else "Churn"
-        categorical = self.df.select_dtypes(include="object").columns.tolist()
-        categorical = [c for c in categorical if c != target]
+        cat = self.df.select_dtypes(include="object").columns.tolist()
+        cat=[c for c in cat if c!=self.target]
 
-        for col in categorical:
-            ct = pd.crosstab(self.df[col], self.df[target], normalize="index")
-            ct.plot(kind="bar", stacked=True, figsize=(8,4))
-            plt.title(f"{col} (Percentage)")
-            plt.ylabel("Proportion")
-            plt.xticks(rotation=35)
+        for col in cat:
+            ct=pd.crosstab(self.df[col],self.df[self.target],normalize="index")
+            ax=ct.plot(kind="bar",stacked=True,figsize=(9,4))
+            ax.set_ylabel("Percentage")
+            plt.xticks(rotation=35,ha="right")
+            plt.title(f"{col} Percentage Distribution")
             plt.tight_layout()
-            plt.show()
+            self.save_plot(col.lower().replace(" ","_")+"_percentage.png")
 
-    # -----------------------------
-    # Correlation
-    # -----------------------------
+    # --------------------- CORRELATION ---------------------
+
     def correlation_matrix(self):
         plt.figure(figsize=(10,8))
         sns.heatmap(
@@ -178,20 +201,21 @@ Summary Statistics:")
             cmap="coolwarm",
             fmt=".2f"
         )
-        plt.title("Correlation Matrix")
+        plt.title("Correlation Heatmap")
         plt.tight_layout()
-        plt.show()
+        self.save_plot("correlation_heatmap.png")
 
     def pairplot(self):
-        cols = [c for c in ["tenure","Monthly Charges","Total Charges","Churn Value"] if c in self.df.columns]
-        if len(cols) >= 2:
-            hue = "Churn Value" if "Churn Value" in self.df.columns else None
-            sns.pairplot(self.df[cols], hue=hue)
-            plt.show()
+        cols=[c for c in ["tenure","Monthly Charges","Total Charges","Churn Value"] if c in self.df.columns]
+        if len(cols)>=2:
+            hue="Churn Value" if "Churn Value" in cols else None
+            g=sns.pairplot(self.df[cols],hue=hue)
+            g.savefig(os.path.join(self.plot_dir,"pairplot.png"),dpi=300,bbox_inches="tight")
+            print("Saved -> plots/pairplot.png")
+            plt.close("all")
 
-    # -----------------------------
-    # Generate Complete Report
-    # -----------------------------
+    # --------------------- REPORT ---------------------
+
     def generate_report(self):
         print("="*70)
         print("GENERATING COMPLETE EDA REPORT")
